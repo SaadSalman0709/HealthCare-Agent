@@ -1,0 +1,127 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  config/agent_config.yaml
+#  Core orchestration settings for the Healthcare Triage Assistant.
+#  Loaded at runtime by src/graph/workflow.py and all agent modules.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Global Project Identity ───────────────────────────────────────────────────
+project:
+  name: "Healthcare Triage & Educational Assistant"
+  version: "1.0.0"
+  description: >
+    AI-powered multi-agent triage system built on Google ADK 2.0.
+    Provides severity-gated routing to either educational supportive
+    care or emergency physician referral.
+
+# ── Disclaimer (injected into every agent system prompt) ──────────────────────
+disclaimer: >
+  ⚠️  Disclaimer: This agent is an AI-powered educational triage assistant
+  and does not provide official medical diagnoses or legal treatment plans.
+  Always consult a qualified healthcare professional for medical concerns.
+  In an emergency, call your local emergency services immediately (e.g., 911).
+
+# ── LLM Model Configuration ───────────────────────────────────────────────────
+models:
+  # Primary model used by TriageManager and DirectoryMatcher
+  default: "gemini-2.0-flash"
+  # Safety Auditor uses a dedicated model slot for isolation
+  safety_auditor: "gemini-2.0-flash"
+
+# ── Severity Routing Thresholds ───────────────────────────────────────────────
+triage:
+  # Severity scores are on a 1-10 clinical scale.
+  # Scores BELOW this threshold follow Edge Alpha (home care).
+  # Scores AT OR ABOVE this threshold follow Edge Beta (emergency).
+  emergency_threshold: 7
+
+  # Scale reference injected into the SafetyAuditor's system prompt:
+  severity_scale:
+    1: "Trivial — no medical attention needed"
+    2: "Very minor — self-care sufficient"
+    3: "Minor — monitor at home"
+    4: "Mild — OTC remedies appropriate"
+    5: "Moderate — see a doctor within a few days"
+    6: "Moderately-severe — schedule urgent GP visit"
+    7: "Severe — seek same-day medical attention"
+    8: "Very severe — go to urgent care or ER"
+    9: "Critical — call emergency services"
+    10: "Life-threatening — call 911 immediately"
+
+# ── Agent Definitions ─────────────────────────────────────────────────────────
+agents:
+  triage_manager:
+    name: "TriageManager"
+    description: >
+      The primary conversational agent. Greets the user, collects symptoms,
+      orchestrates the triage workflow, and delivers the final response.
+
+  safety_auditor:
+    name: "SafetyAuditor"
+    description: >
+      Isolated sub-agent that assigns a clinical severity score (1-10)
+      and an emergency flag to the reported symptoms. Returns strict JSON only.
+
+  directory_matcher:
+    name: "DirectoryMatcher"
+    description: >
+      Sub-agent equipped with the clinical directory lookup tool. Maps
+      high-severity symptoms to appropriate medical specialisations.
+
+# ── Graph Workflow Node Definitions ───────────────────────────────────────────
+workflow:
+  nodes:
+    - id: "node_intake"
+      label: "Symptom Intake"
+      description: >
+        Collects primary symptoms, duration, and pain level from user input.
+        Asks clarifying questions if duration or pain scale is not provided.
+
+    - id: "node_triage"
+      label: "Safety Triage"
+      description: >
+        Routes the symptom payload to the SafetyAuditor. Applies conditional
+        branching based on the returned severity score.
+
+    - id: "node_home_remedies"
+      label: "Educational Supportive Care"
+      description: >
+        Provides mild, non-invasive, scientifically backed supportive care
+        suggestions. Appends mandatory medical disclaimer to every output.
+
+    - id: "node_doctor_route"
+      label: "Emergency & Physician Routing"
+      description: >
+        Emits an emergency warning and routes to the DirectoryMatcher sub-agent
+        to retrieve appropriate medical specialisations. Blocks all home remedies.
+
+  edges:
+    - id: "edge_alpha"
+      label: "Low Severity Path"
+      from: "node_triage"
+      to: "node_home_remedies"
+      condition: "severity_score < 7"
+
+    - id: "edge_beta"
+      label: "High Severity / Emergency Path"
+      from: "node_triage"
+      to: "node_doctor_route"
+      condition: "severity_score >= 7"
+
+# ── Zero-Trust Session Token Settings ─────────────────────────────────────────
+security:
+  session_tokens:
+    # Tokens are single-use UUID v4 values
+    strategy: "single_use_uuid"
+    # Maximum lifetime before automatic expiry (seconds)
+    ttl_seconds: 300
+    # Tokens are invalidated immediately after first use
+    invalidate_on_use: true
+    # Cleanup is performed at the end of each node completion
+    cleanup_on_node_exit: true
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+logging:
+  level: "INFO"
+  format: "[%(asctime)s] %(levelname)s %(name)s — %(message)s"
+  # Log triage decisions for audit trail
+  audit_triage_decisions: true

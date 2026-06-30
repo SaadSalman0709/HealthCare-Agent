@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "healthcare-triage-assistant"
+version = "1.0.0"
+description = "AI-Powered Healthcare Triage & Educational Assistant using Google ADK 2.0"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Healthcare Triage Assistant" }]
+keywords = ["ai", "healthcare", "triage", "google-adk", "multi-agent"]
+
+dependencies = [
+    "google-adk>=1.0.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
+    "pydantic>=2.0",
+    "google-genai>=2.10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+# ── ADK entrypoint discovery ──────────────────────────────────────────────────
+# `uv run adk web` discovers the root agent automatically when the
+# package exposes `src.agents.manager:root_agent` via this table.
+[tool.adk]
+agents_module = "src.agents.manager"

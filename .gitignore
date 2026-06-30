@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# uv
+.uv/
+uv.lock
+
+# Environment variables — NEVER commit real keys
+.env
+
+# ADK session state & caches
+.adk/
+adk_sessions/
+*.session.json
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
