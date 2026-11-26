@@ -1,4 +1,4 @@
-# 🏥 AI-Powered Healthcare Triage & Educational Assistant
+#  AI-Powered Healthcare Triage & Educational Assistant
 
 > **Disclaimer:** This agent is an AI-powered educational triage assistant and does not provide official medical diagnoses or legal treatment plans.
 
